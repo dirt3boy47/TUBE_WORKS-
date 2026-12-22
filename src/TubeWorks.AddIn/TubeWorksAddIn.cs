@@ -42,6 +42,8 @@ namespace TubeWorks.AddIn
         internal static readonly Cmd[] Commands =
         {
             new Cmd { Name = "Base Tube", Tip = "Create a straight circular hollow tube", Callback = nameof(OnBaseTube), Implemented = true },
+            new Cmd { Name = "Node Tube", Tip = "Tube from node to node: click points in order, bends are fitted at the inner nodes", Callback = nameof(OnNodeTube), Implemented = true },
+            new Cmd { Name = "Edit Nodes", Tip = "Move, add or delete the nodes of a tube; tubes that share a node can follow", Callback = nameof(OnEditNodes), Implemented = true },
             new Cmd { Name = "Face Bend", Tip = "Bend from a selected tube end face", Callback = nameof(OnFaceBend), Implemented = true },
             new Cmd { Name = "Straight Extension", Tip = "Extend a tube end along its axis", Callback = nameof(OnStraight), Implemented = true },
             new Cmd { Name = "Edit Bend", Tip = "Edit the selected TubeWorks feature", Callback = nameof(OnEditBend), Implemented = true },
@@ -179,12 +181,25 @@ namespace TubeWorks.AddIn
         {
             var model = Part;
             if (model == null) { SwUtil.Message(App, "Open a part first."); return; }
-            try { a(model); }
+            try { RememberTube(model); a(model); }
             catch (Exception ex)
             {
                 Log.Error(name, ex);
                 SwUtil.Message(App, $"TubeWorks {name}: {ex.Message}", swMessageBoxIcon_e.swMbStop);
             }
+        }
+
+        /// <summary>When something of a tube is selected, commands work on that tube (until another tube is selected).</summary>
+        private static void RememberTube(IModelDoc2 model)
+        {
+            var s = SelectedTubeFeature(model);
+            if (s == null) return;
+            var all = TubeFeatureStore.Scan(model);
+            string id = s.Data.Id;
+            if (s.Data.Kind == TubeFeatureKind.Rebend) id = TubeFeatureStore.FindById(all, s.Data.ParentId)?.Data.ParentId ?? id;
+            else if (s.Data.IsStateFeature) id = s.Data.ParentId;
+            var path = TubeFeatureStore.Solve(all).Paths.FirstOrDefault(p => p.FeatureIds.Contains(id));
+            if (path != null && path.RootIsBaseTube) TubeFeatureStore.ActiveRootId = path.RootId;
         }
 
         private static IFace2 SelectedFace(IModelDoc2 model)
@@ -232,6 +247,27 @@ namespace TubeWorks.AddIn
             if (TubeFeatureStore.Insert(m, data, body, TubeFeatureStore.NextName(m, TubeFeatureKind.Rebend)) == null)
                 SwUtil.Message(App, "SOLIDWORKS could not create the Tube Rebend feature.", swMessageBoxIcon_e.swMbStop);
             else UnbendPage.ShowReport(App, m, data.Id, "Rebend");
+        });
+
+        public void OnNodeTube() => Run("Node Tube", m =>
+        {
+            if (BlockWhenUnbent(m)) return;
+            TubeFeatureStore.EnsureBentState(m);
+            NodePage.Create(App, m);
+        });
+
+        public void OnEditNodes() => Run("Edit Nodes", m =>
+        {
+            if (BlockWhenUnbent(m)) return;
+            bool picked = SelectedTubeFeature(m) != null;
+            TubeFeatureStore.EnsureBentState(m);
+            var chain = TubeFeatureStore.Solve(m);
+            var bad = chain.Features.FirstOrDefault(f => f.Error != null && !f.Suppressed);
+            if (bad != null) { SwUtil.Message(App, $"Repair this feature first: {bad.FeatureName}: {bad.Error}", swMessageBoxIcon_e.swMbWarning); return; }
+            int tubes = chain.Paths.Count(p => p.RootIsBaseTube);
+            if (tubes == 0) { SwUtil.Message(App, "This part has no tube that starts with a Base Tube. Use Node Tube to make one."); return; }
+            if (tubes > 1 && !picked) { SwUtil.Message(App, $"This part has {tubes} tubes. Click the tube you want to edit, then Edit Nodes."); return; }
+            NodePage.Edit(App, m, TubeFeatureStore.PickPath(chain));
         });
 
         public void OnGuide() => Run("Bending Guide", m =>
@@ -309,7 +345,9 @@ namespace TubeWorks.AddIn
         public void OnFlatten() => Run("Flatten Tube", m =>
         {
             var all = TubeFeatureStore.Scan(m);
-            var flat = all.FirstOrDefault(x => x.Data.Kind == TubeFeatureKind.FlatPattern);
+            var chain = TubeFeatureStore.Solve(all);
+            var path = TubeFeatureStore.PickPath(chain);
+            var flat = all.FirstOrDefault(x => x.Data.Kind == TubeFeatureKind.FlatPattern && (path == null || x.Data.ParentId == path.RootId));
             if (flat != null)
             {
                 int action = flat.Suppressed ? (int)swFeatureSuppressionAction_e.swUnSuppressFeature : (int)swFeatureSuppressionAction_e.swSuppressFeature;
@@ -317,8 +355,6 @@ namespace TubeWorks.AddIn
                 m.ForceRebuild3(false);
                 return;
             }
-            var chain = TubeFeatureStore.Solve(all);
-            var path = chain.Paths.FirstOrDefault(p => p.RootIsBaseTube);
             if (path == null) { SwUtil.Message(App, "Flatten Tube needs a valid tube that starts with a Base Tube feature."); return; }
             var f = TubeFeatureStore.InsertFlatPattern(m, all, path);
             if (f == null) SwUtil.Message(App, "SOLIDWORKS could not create the Tube Flat Pattern feature.", swMessageBoxIcon_e.swMbStop);

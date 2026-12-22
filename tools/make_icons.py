@@ -21,7 +21,7 @@ ORANGE = (230, 130, 20, 255)
 RED = (200, 40, 40, 255)
 
 # Order must match TubeWorksAddIn.Commands.
-COMMANDS = ["base", "bend", "straight", "edit", "reverse", "multi", "plane", "trim", "notch",
+COMMANDS = ["base", "nodes", "editnodes", "bend", "straight", "edit", "reverse", "multi", "plane", "trim", "notch",
             "unbend", "rebend", "flatten", "unwrap", "export", "table", "props", "check", "library", "cnc", "report", "batch", "guide", "drawing"]
 PLANNED = {"multi", "trim", "notch"}
 
@@ -104,6 +104,13 @@ def draw(name):
         for k in range(3):
             d.rectangle([14 + k * 14, 14 + k * 14, 84 + k * 14, 84 + k * 14], outline=DARK, fill=(255, 255, 255, 255), width=6)
         tube(d, 50, 96, 110, 96, 12, c)
+    elif name in ("nodes", "editnodes"):
+        pts = [(18, 100), (46, 36), (92, 60), (112, 20)] if name == "nodes" else [(18, 100), (50, 60), (112, 84)]
+        d.line(pts, fill=c, width=14, joint="curve")
+        for x, y in pts:
+            d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=ORANGE, outline=DARK, width=4)
+        if name == "editnodes":
+            arrow(d, 50, 44, 50, 8, RED)
     elif name == "guide":
         d.rectangle([8, 52, 120, 76], outline=DARK, width=5)
         d.rectangle([40, 54, 62, 74], fill=RED)

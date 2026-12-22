@@ -52,7 +52,7 @@ namespace TubeWorks.AddIn.Pmp
             var all = TubeFeatureStore.Scan(model);
             if (StateFeatureBase.ActiveUnbends(all).Any()) { SwUtil.Message(app, "An Unbend is already active. Use Rebend first."); return; }
             var chain = TubeFeatureStore.Solve(all);
-            var path = chain.Paths.FirstOrDefault(p => p.RootIsBaseTube);
+            var path = TubeFeatureStore.PickPath(chain);
             if (path == null) { SwUtil.Message(app, "Unbend needs a valid tube that starts with a Base Tube feature."); return; }
             if (!path.Primitives.OfType<ArcPrimitive>().Any()) { SwUtil.Message(app, "The tube has no bends."); return; }
             var body = TubeFeatureStore.TubeBody(all, path);

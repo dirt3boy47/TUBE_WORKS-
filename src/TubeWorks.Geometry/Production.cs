@@ -162,7 +162,7 @@ namespace TubeWorks.Geometry
 
     public static class CostModel
     {
-        /// <param name="materialFromNest">Material cost of the batch from a nest (bars actually used); overrides the per-metre cut-length estimate.</param>
+        /// <remarks>materialFromNest: Material cost of the batch from a nest (bars actually used); overrides the per-metre cut-length estimate.</remarks>
         public static CostEstimate Estimate(CompensatedData part, BendTable table, int quantity, CostRates r, double? materialFromNest = null)
         {
             r = r ?? new CostRates();

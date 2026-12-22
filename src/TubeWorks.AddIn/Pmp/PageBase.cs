@@ -163,7 +163,7 @@ namespace TubeWorks.AddIn.Pmp
         public void OnNumberboxChanged(int Id, double Value) { if (!Building) Safe(Id); }
         public void OnComboboxEditChanged(int Id, string Text) { }
         public void OnComboboxSelectionChanged(int Id, int Item) { if (!Building) Safe(Id); }
-        public void OnListboxSelectionChanged(int Id, int Item) { }
+        public void OnListboxSelectionChanged(int Id, int Item) { if (!Building) Safe(Id); }
         public void OnSelectionboxFocusChanged(int Id) { }
         public void OnSelectionboxListChanged(int Id, int Count) { if (!Building) Safe(Id); }
         public void OnSelectionboxCalloutCreated(int Id) { }

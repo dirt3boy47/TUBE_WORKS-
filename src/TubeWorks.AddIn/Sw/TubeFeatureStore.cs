@@ -182,6 +182,13 @@ namespace TubeWorks.AddIn.Sw
             return null;
         }
 
+        /// <summary>Base Tube Id of the tube that the operator last selected or made. A part can hold several tubes.</summary>
+        public static string ActiveRootId;
+
+        /// <summary>The tube that a command works on: the active tube, or the first one in the tree.</summary>
+        public static TubePath PickPath(ChainResult chain) =>
+            chain.Paths.FirstOrDefault(p => p.RootIsBaseTube && p.RootId == ActiveRootId) ?? chain.Paths.FirstOrDefault(p => p.RootIsBaseTube);
+
         /// <summary>Insert the Tube Flat Pattern for a tube (it always stays at the end of the tree).</summary>
         public static IFeature InsertFlatPattern(IModelDoc2 model, IReadOnlyList<StoredFeature> all, TubePath path)
         {

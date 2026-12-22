@@ -21,7 +21,7 @@ namespace TubeWorks.AddIn.Sw
             var all = TubeFeatureStore.Scan(model);
             if (StateFeatureBase.ActiveUnbends(all).Any()) { error = "An Unbend is active. Use Rebend first."; return null; }
             var chain = TubeFeatureStore.Solve(all);
-            var path = chain.Paths.FirstOrDefault(p => p.RootIsBaseTube);
+            var path = TubeFeatureStore.PickPath(chain);
             if (path == null) { error = "Unwrap needs a valid tube that starts with a Base Tube feature."; return null; }
             var flat = all.FirstOrDefault(x => x.Data.Kind == TubeFeatureKind.FlatPattern && !x.Suppressed);
             if (flat != null) { error = "Switch to the bent state first (Flatten Tube)."; return null; }

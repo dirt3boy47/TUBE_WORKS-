@@ -99,7 +99,7 @@ namespace TubeWorks.AddIn.Sw
                 var all = TubeFeatureStore.Scan(model);
                 if (StateFeatureBase.ActiveUnbends(all).Any()) { r.Error = "an Unbend is active (use Rebend)"; return r; }
                 var chain = TubeFeatureStore.Solve(all);
-                r.Path = chain.Paths.FirstOrDefault(p => p.RootIsBaseTube) ?? chain.Paths.FirstOrDefault();
+                r.Path = TubeFeatureStore.PickPath(chain) ?? chain.Paths.FirstOrDefault();
                 if (r.Path == null)
                 {
                     var bad = chain.Features.FirstOrDefault(f => f.Error != null);
@@ -107,6 +107,8 @@ namespace TubeWorks.AddIn.Sw
                     return r;
                 }
                 r.Material = (model as IPartDoc)?.GetMaterialPropertyName2("", out string _) ?? "";
+                var tubes = chain.Paths.Where(p => p.RootIsBaseTube).ToList();
+                if (tubes.Count > 1) r.Name += " - tube " + (tubes.IndexOf(r.Path) + 1); // several tubes in one part: one file per tube
                 r.Table = BendTable.Build(r.Path.Primitives);
                 r.Preset = lib.Match(r.Path.Profile);
                 r.Comp = Compensation.Apply(r.Table, r.Preset?.Compensation);

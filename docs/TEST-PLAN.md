@@ -2,7 +2,7 @@
 
 ## A. Automated (no SOLIDWORKS)
 
-`dotnet test tests/TubeWorks.Geometry.Tests` — 56 tests, all pass in the build environment. Expected values are closed-form hand calculations, not engine output.
+`dotnet test tests/TubeWorks.Geometry.Tests` — 67 tests, all pass in the build environment. Expected values are closed-form hand calculations, not engine output.
 
 | Acceptance case | Test |
 |---|---|
@@ -18,6 +18,7 @@
 | Constrained solver | `EndpointSolver_RoundTrip` (500 random cases), `EndpointSolver_InsideBendCircle_OffersMaxRadius`, `EndpointSolver_OnAxis_SuggestsStraight`, `DirectionSolver`, `PlaneRotationForPlane_PutsBendInPlane` |
 | Persistence format | `Codec_RoundTrip_AndUnknownKeysIgnored` |
 | Validation | `Validator_SelfIntersection_Detected`, `Validator_TightButValidUBend_NotReported`, `Validator_UsesOnlyDefinedLimits` |
+| Node-to-node tubes | `NodePathTests` (11 tests): hand-calculated bend, 400 random node lists through the feature chain and back, edit/insert/delete plans, shared nodes, sketch order, pasted text |
 | Bend table output | `BendTable_Csv_UsesInvariantCultureAndConventions` |
 | Unbend: straight blank of developed length | `UnbendAll_GivesStraightTubeOfDevelopedLength` |
 | Unbend one bend, rigid motion of straights | `UnbendOne_KeepsOtherBend_AndMovesStraightsRigidly`, `Unbend_FixedLastSegment_DoesNotMoveIt`, `RigidTransform_ComposeAndInverse` |
@@ -92,5 +93,12 @@ Use a new part in mm. Record pass/fail and the SOLIDWORKS version. On any failur
 | BAT-1 | Folder with 3 TubeWorks parts and 1 non-tube part; Batch & Nesting with all outputs | Output folder with CNC, DXF, STEP, CSV per tube part; the non-tube part listed as not processed; one combined report with a nest per tube size |
 | DRW-2 | Sheet 2 of DRW-1 | Bending layout bar as long as the cut length; marks at the bend starts (for the screenshot tube: 50.0 and 128.5 mm); labels with rotate and bend angle; sequence table; the centreline sketch on sheet 1 is at its label, not shrunk; tables and notes in the default colour |
 | GUIDE-1 | Bending Guide on a 2-bend tube with a 35° turn; bend a test piece by following the steps | Marks at the bend starts from S; second bend lands 35° clockwise from the first (seen from S); finished part matches the model |
+| NODE-1 | 3D sketch with 4 points not in one plane; Node Tube; click the 4 points; radius 100, OD 40; OK | Preview grows per click; Base Tube + 2 bends; the tube ends lie on points 1 and 4 |
+| NODE-2 | Node Tube; click a 3D sketch of joined lines in the tree | Same result in one click |
+| NODE-3 | Edit Nodes; select node 2; drag the triad; type Z; OK | X/Y/Z follow the drag; the same features have new values; no errors |
+| NODE-4 | Edit Nodes: insert a node; OK. Edit Nodes: delete it; OK | One bend added, then removed |
+| NODE-5 | Two tubes that share an end point; Edit Nodes on one; move the shared node | Both tubes move; with the box unticked only the edited one moves |
+| NODE-6 | Nodes too close for the radius | Message with the node numbers and a radius that fits; OK refused |
+| NODE-7 | After NODE-5 select each tube and run Bending Guide | One guide per tube, "- tube 1" and "- tube 2" |
 | GUIDE-2 | Tube Drawing with the Bending Guide sheet | Sheet 3 inside the template border: hatched zones green/blue/red, bubbles with bend and turn, ruler with red bend-start values, table, wrapped steps; no text off the sheet |
 | RB-2 | Unbend with a hole in a bend; save, close, reopen; edit a cut between Unbend and Rebend | Rebend rebuilds without the "Ctrl+Q" error (when SOLIDWORKS provides the Unbend input body) |

@@ -127,7 +127,7 @@ namespace TubeWorks.AddIn.Sw
             var all = TubeFeatureStore.Scan(part);
             if (StateFeatureBase.ActiveUnbends(all).Any()) { error = "An Unbend is active. Use Rebend first."; return null; }
             var chain = TubeFeatureStore.Solve(all);
-            var path = chain.Paths.FirstOrDefault(p => p.RootIsBaseTube);
+            var path = TubeFeatureStore.PickPath(chain);
             if (path == null) { error = "The drawing needs a valid tube that starts with a Base Tube feature."; return null; }
             TubeFeatureStore.EnsureBentState(part);
             all = TubeFeatureStore.Scan(part);
@@ -361,7 +361,7 @@ namespace TubeWorks.AddIn.Sw
             {
                 string active = (part.GetActiveConfiguration() as IConfiguration)?.Name ?? "";
                 var all = TubeFeatureStore.Scan(part);
-                var flat = all.FirstOrDefault(x => x.Data.Kind == TubeFeatureKind.FlatPattern);
+                var flat = all.FirstOrDefault(x => x.Data.Kind == TubeFeatureKind.FlatPattern && x.Data.ParentId == path.RootId);
                 if (flat == null)
                 {
                     var f = TubeFeatureStore.InsertFlatPattern(part, all, path);

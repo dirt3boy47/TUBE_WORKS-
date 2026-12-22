@@ -1,4 +1,4 @@
-# User guide (release 0.4)
+# User guide (release 0.5)
 
 ## Basic workflow
 
@@ -111,3 +111,27 @@ take the format of your controller from its documentation and prove it with a te
 
 **Nesting** uses longest-part-first with best fit, then moves each bar to the shortest stock length that still holds its parts.
 The result is always valid (no bar over-full, every part placed) but not proven optimal; the report shows the utilisation.
+
+## Node-to-node tubes
+
+A **node** is the point where two straights would meet. The first and last nodes are the tube ends. The bend at an inner node is
+tangent to both straights, so the tube cuts the corner and does not pass through the node itself.
+
+**Node Tube** makes a new tube. Click the nodes in order; each click adds one. You can click a vertex, reference point, sketch point,
+circular edge (its centre), tube end face (its centre), sketch line (both ends), or a sketch in the tree (its lines in order, one open
+chain without curves). You can also press *Add node*, type X/Y/Z, or paste `X Y Z [radius]` lines in mm from Excel. Select a node in
+the list to type its position and bend radius, or drag it with the triad.
+
+**Edit Nodes** opens an existing tube, including one made with Base Tube and Face Bend. Click the tube first when the part has several.
+Move, insert or delete nodes, change radii or the tube size. With *Move other tubes that share a node* ticked, tubes with a node at the
+same point follow. If one of them cannot follow, nothing is changed and the reason is shown.
+
+Good to know:
+- The result is a normal Base Tube and Bend features, so every other command works on it.
+- If two bends do not fit between their nodes, the message names the nodes, the length needed and a radius that fits.
+- Node positions are captured: a tube does not follow when you later change the sketch you clicked.
+- Features are kept when nodes move. Deleting a node deletes the last bend feature in the tree and gives the others new values, so cuts
+  that you made on the tube can need repair.
+- A tube with a bend of 180° or more has no node there: use Edit Bend.
+- With several tubes in one part, commands work on the tube you select (or used last). The three model views of Tube Drawing show the whole part.
+- Tubes that meet at a node are not notched to each other yet (Tube Notch is planned).

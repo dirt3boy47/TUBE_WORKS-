@@ -6,7 +6,7 @@ Release 0.4.0 (Phases 1, 2 and 3). This document contains the 8 deliverables tha
 
 | What | Status |
 |---|---|
-| Geometry engine (`TubeWorks.Geometry`) | 56 automated tests pass. Expected values come from closed-form hand calculations. The DXF output is also checked independently with ezdxf. |
+| Geometry engine (`TubeWorks.Geometry`) | 67 automated tests pass. Expected values come from closed-form hand calculations. The DXF output is also checked independently with ezdxf. |
 | Add-in compile against SOLIDWORKS 2026 interop (34.1.1.11) | Compiles: 0 errors, 0 warnings. So every API member that the add-in uses exists with the signature that it uses. |
 | Add-in compile against SOLIDWORKS 2016 interop (24.4) | Compiles: 0 errors, 0 warnings (since 0.2.0 the add-in uses `IBody2.Copy` and `SaveAs`). The setup program is built from this. |
 | Setup program (`TubeWorksSetup-0.2.0.exe`, NSIS) | Built; contents checked (42 files, no interop assemblies). Not run on Windows. |
@@ -261,3 +261,12 @@ S); a test checks the words against the geometry for +35°, −35° and 0°.
 **Bending Guide sheet (0.4.3).** `BendingGuide.Sheet` produces the guide in paper units for a 1:1 drawing sheet. Colour fills use 45° hatch
 lines clipped to each zone on coloured layers (no selection-based area hatch, which cannot be tested outside SOLIDWORKS). Steps are wrapped
 to the sheet width and inserted as one note.
+
+## Node-to-node tubes (release 0.5)
+
+`NodePath.Build` fits a bend of setback R·tan(θ/2) at each inner node and gives Base Tube and Face Bend parameters. Nodes are not stored:
+`FromPath` recomputes them from the feature chain (tangent intersections), so nodes and features cannot disagree. `Plan` turns an edited
+node list into feature changes: existing features keep their Ids, bends are added or deleted at the end of the chain only. The page plans
+every affected tube before it changes the model. Nodes shared by tubes are found by position (1 µm), not by a stored link.
+Clicks are read in `OnSubmitSelection`, which rejects the selection so that the same point can be used again; the preview is updated by a
+timer just after the event.
