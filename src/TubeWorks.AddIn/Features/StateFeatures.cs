@@ -33,7 +33,7 @@ namespace TubeWorks.AddIn.Features
         {
             error = null;
             var list = TubeFeatureStore.Scan(model, stopAfterId);
-            var chain = TubeFeatureStore.Solve(list);
+            var chain = TubeFeatureStore.SolveBlank(list);
             var path = chain.Paths.FirstOrDefault(p => p.RootId == rootId);
             if (path == null) { error = "the tube was not found or has an error."; return null; }
             if (!path.RootIsBaseTube) { error = "this needs a tube that starts with a Base Tube feature."; return null; }

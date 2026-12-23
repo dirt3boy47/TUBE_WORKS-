@@ -167,6 +167,7 @@ namespace TubeWorks.AddIn.Pmp
                 if (EditBody != null && Data.Merge) EditDef.EditBodies = new object[] { EditBody };
                 if (!TubeFeatureStore.Modify(Model, EditFeature, EditDef, Data))
                     App.SendMsgToUser2("TubeWorks: SOLIDWORKS did not accept the changes.", (int)swMessageBoxIcon_e.swMbStop, (int)swMessageBoxBtn_e.swMbOk);
+                else Notches.Refresh(Model);
                 return;
             }
 

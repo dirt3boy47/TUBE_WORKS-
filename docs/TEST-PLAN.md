@@ -2,7 +2,7 @@
 
 ## A. Automated (no SOLIDWORKS)
 
-`dotnet test tests/TubeWorks.Geometry.Tests` — 67 tests, all pass in the build environment. Expected values are closed-form hand calculations, not engine output.
+`dotnet test tests/TubeWorks.Geometry.Tests` — 79 tests, all pass in the build environment. Expected values are closed-form hand calculations, not engine output.
 
 | Acceptance case | Test |
 |---|---|
@@ -19,6 +19,7 @@
 | Persistence format | `Codec_RoundTrip_AndUnknownKeysIgnored` |
 | Validation | `Validator_SelfIntersection_Detected`, `Validator_TightButValidUBend_NotReported`, `Validator_UsesOnlyDefinedLimits` |
 | Node-to-node tubes | `NodePathTests` (11 tests): hand-calculated bend, 400 random node lists through the feature chain and back, edit/insert/delete plans, shared nodes, sketch order, pasted text |
+| Notches and templates | `NotchTests` (12 tests): cope and mitre against hand formulas, cope on a bend, template wrapped back on the tube (and not mirrored), clusters, volume, error messages |
 | Bend table output | `BendTable_Csv_UsesInvariantCultureAndConventions` |
 | Unbend: straight blank of developed length | `UnbendAll_GivesStraightTubeOfDevelopedLength` |
 | Unbend one bend, rigid motion of straights | `UnbendOne_KeepsOtherBend_AndMovesStraightsRigidly`, `Unbend_FixedLastSegment_DoesNotMoveIt`, `RigidTransform_ComposeAndInverse` |
@@ -100,5 +101,13 @@ Use a new part in mm. Record pass/fail and the SOLIDWORKS version. On any failur
 | NODE-5 | Two tubes that share an end point; Edit Nodes on one; move the shared node | Both tubes move; with the box unticked only the edited one moves |
 | NODE-6 | Nodes too close for the radius | Message with the node numbers and a radius that fits; OK refused |
 | NODE-7 | After NODE-5 select each tube and run Bending Guide | One guide per tube, "- tube 1" and "- tube 2" |
+| NOTCH-1 | Straight OD 50 tube; second OD 40 tube that ends on its centreline at 90°; Tube Notch | One cope listed, 90°; after OK the end fits the first tube without overlap (Interference: section view) |
+| NOTCH-2 | Same with a 45° tube and with a tube that ends on a bend | Copes fit; no gap at the outside edge |
+| NOTCH-3 | Two tubes that share an end node at 90° | One mitre listed; both ends cut on the corner plane; no overlap |
+| NOTCH-4 | Edit Nodes: move the shared node; then insert a node in the notched tube | Notches follow; after the insert they are below the new bend in the tree; no errors |
+| NOTCH-5 | Move the end away from the other tube | Message that names the notch and says why |
+| NOTCH-6 | Notch Templates; print at 100 %; measure the bar; wrap on a real tube | Bar 100 mm; paper ends meet; line matches the model |
+| NOTCH-7 | Flatten Tube, Unwrap Tube Surface and Bend Table on a mitred tube | Blank is longer by the mitre allowance; the notch is in the DXF outline |
+| NOTCH-8 | Save, close, open, Ctrl+Q | No errors |
 | GUIDE-2 | Tube Drawing with the Bending Guide sheet | Sheet 3 inside the template border: hatched zones green/blue/red, bubbles with bend and turn, ruler with red bend-start values, table, wrapped steps; no text off the sheet |
 | RB-2 | Unbend with a hole in a bend; save, close, reopen; edit a cut between Unbend and Rebend | Rebend rebuilds without the "Ctrl+Q" error (when SOLIDWORKS provides the Unbend input body) |

@@ -6,7 +6,7 @@ Release 0.4.0 (Phases 1, 2 and 3). This document contains the 8 deliverables tha
 
 | What | Status |
 |---|---|
-| Geometry engine (`TubeWorks.Geometry`) | 67 automated tests pass. Expected values come from closed-form hand calculations. The DXF output is also checked independently with ezdxf. |
+| Geometry engine (`TubeWorks.Geometry`) | 79 automated tests pass. Expected values come from closed-form hand calculations. The DXF output is also checked independently with ezdxf. |
 | Add-in compile against SOLIDWORKS 2026 interop (34.1.1.11) | Compiles: 0 errors, 0 warnings. So every API member that the add-in uses exists with the signature that it uses. |
 | Add-in compile against SOLIDWORKS 2016 interop (24.4) | Compiles: 0 errors, 0 warnings (since 0.2.0 the add-in uses `IBody2.Copy` and `SaveAs`). The setup program is built from this. |
 | Setup program (`TubeWorksSetup-0.2.0.exe`, NSIS) | Built; contents checked (42 files, no interop assemblies). Not run on Windows. |
@@ -270,3 +270,14 @@ node list into feature changes: existing features keep their Ids, bends are adde
 every affected tube before it changes the model. Nodes shared by tubes are found by position (1 µm), not by a stored link.
 Clicks are read in `OnSubmitSelection`, which rejects the selection so that the same point can be used again; the preview is updated by a
 timer just after the event.
+
+## Notches and templates (release 0.6)
+
+`NotchSolver.Find` groups tube ends that meet (0.1 mm) and proposes copes and mitres. `NotchJoint.CutAt(u)` gives where a line of the
+tube wall is cut: closed form for straight targets and mitres, stepping with bisection for bends. The model feature and the paper
+template use the same joint data. `NotchFeature` cuts with modeler solids and compares the removed volume with the integral of `CutAt`;
+a difference is a warning, not an error, because the tube can have other cuts at that end.
+A mitred end needs tube beyond the node. `TubeFeatureStore.SolveBlank` adds that length for blanks, bend tables, flat patterns, drawings
+and cost; `Solve` stays the plain chain for nodes and editing.
+A notch depends on tubes whose bodies it does not edit, so SOLIDWORKS does not see the dependency: TubeWorks edits force a rebuild
+(`Notches.Refresh`). Edit Nodes adds bends at the end of the tree, so the notches of those tubes are taken out first and restored after.

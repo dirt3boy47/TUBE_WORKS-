@@ -17,13 +17,14 @@ namespace TubeWorks.AddIn.Sw
         public const string FlatPattern = "TubeWorks.FlatPatternFeature";
         public const string Unbend = "TubeWorks.UnbendFeature";
         public const string Rebend = "TubeWorks.RebendFeature";
+        public const string Notch = "TubeWorks.NotchFeature";
 
         public static string For(TubeFeatureKind k) =>
             k == TubeFeatureKind.BaseTube ? BaseTube : k == TubeFeatureKind.Straight ? Straight : k == TubeFeatureKind.Bend ? Bend
-            : k == TubeFeatureKind.Unbend ? Unbend : k == TubeFeatureKind.Rebend ? Rebend : FlatPattern;
+            : k == TubeFeatureKind.Unbend ? Unbend : k == TubeFeatureKind.Rebend ? Rebend : k == TubeFeatureKind.Notch ? Notch : FlatPattern;
 
         public static bool IsOurs(string progId) =>
-            progId == BaseTube || progId == Straight || progId == Bend || progId == FlatPattern || progId == Unbend || progId == Rebend;
+            progId == BaseTube || progId == Straight || progId == Bend || progId == FlatPattern || progId == Unbend || progId == Rebend || progId == Notch;
     }
 
     internal sealed class StoredFeature
@@ -91,13 +92,26 @@ namespace TubeWorks.AddIn.Sw
 
         public static ChainResult Solve(IModelDoc2 model) => Solve(Scan(model));
 
+        /// <summary>
+        /// The tubes as they must be cut from stock: like <see cref="Solve(IEnumerable{StoredFeature})"/>, but with the extra length
+        /// of mitred ends. For everything that makes or describes the blank. Not for editing: nodes and features use the plain result.
+        /// </summary>
+        public static ChainResult SolveBlank(IReadOnlyCollection<StoredFeature> features)
+        {
+            var chain = Solve(features);
+            NotchSolver.ExtendBlanks(chain, features.Where(s => s.Data.Kind == TubeFeatureKind.Notch && !s.Suppressed).Select(s => s.Data).ToList());
+            return chain;
+        }
+
+        public static ChainResult SolveBlank(IModelDoc2 model) => SolveBlank(Scan(model));
+
         public static StoredFeature FindById(IEnumerable<StoredFeature> list, string id) => list.FirstOrDefault(s => s.Data.Id == id);
 
         /// <summary>Base name and running number: "Bend 01", "Straight 02".</summary>
         public static string NextName(IModelDoc2 model, TubeFeatureKind kind)
         {
             string stem = kind == TubeFeatureKind.BaseTube ? "Base Tube" : kind == TubeFeatureKind.Straight ? "Straight" : kind == TubeFeatureKind.Bend ? "Bend"
-                : kind == TubeFeatureKind.Unbend ? "Tube Unbend" : kind == TubeFeatureKind.Rebend ? "Tube Rebend" : "Tube Flat Pattern";
+                : kind == TubeFeatureKind.Unbend ? "Tube Unbend" : kind == TubeFeatureKind.Rebend ? "Tube Rebend" : kind == TubeFeatureKind.Notch ? "Notch" : "Tube Flat Pattern";
             if (kind == TubeFeatureKind.FlatPattern) return stem;
             var names = new HashSet<string>(Scan(model).Select(s => s.Name), StringComparer.OrdinalIgnoreCase);
             if (kind == TubeFeatureKind.BaseTube && !names.Contains(stem)) return stem;
@@ -170,7 +184,7 @@ namespace TubeWorks.AddIn.Sw
             var ids = new HashSet<string>(path.FeatureIds);
             var state = new HashSet<string>();
             foreach (var s in all)
-                if ((s.Data.Kind == TubeFeatureKind.Unbend && s.Data.ParentId == path.RootId) || (s.Data.Kind == TubeFeatureKind.Rebend && state.Contains(s.Data.ParentId)))
+                if (((s.Data.Kind == TubeFeatureKind.Unbend || s.Data.Kind == TubeFeatureKind.Notch) && s.Data.ParentId == path.RootId) || (s.Data.Kind == TubeFeatureKind.Rebend && state.Contains(s.Data.ParentId)))
                     state.Add(s.Data.Id);
             for (int i = all.Count - 1; i >= 0; i--)
             {

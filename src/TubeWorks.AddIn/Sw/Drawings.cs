@@ -126,7 +126,7 @@ namespace TubeWorks.AddIn.Sw
             if (string.IsNullOrEmpty(partPath)) { error = "Save the part first. The drawing views reference the part file."; return null; }
             var all = TubeFeatureStore.Scan(part);
             if (StateFeatureBase.ActiveUnbends(all).Any()) { error = "An Unbend is active. Use Rebend first."; return null; }
-            var chain = TubeFeatureStore.Solve(all);
+            var chain = TubeFeatureStore.SolveBlank(all);
             var path = TubeFeatureStore.PickPath(chain);
             if (path == null) { error = "The drawing needs a valid tube that starts with a Base Tube feature."; return null; }
             TubeFeatureStore.EnsureBentState(part);

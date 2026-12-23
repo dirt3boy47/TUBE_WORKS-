@@ -1,4 +1,4 @@
-# User guide (release 0.5)
+# User guide (release 0.6)
 
 ## Basic workflow
 
@@ -24,7 +24,8 @@ Select face → Face Bend → drag or type → OK → (the new end face is selec
 | **Bend Table** | Bend number, feed, CLR, angle, rotation, direction, start/finish XYZ, developed bend, cumulative length. Choose mm/in, rotation sign, bend/included angle. Export full CSV, XYZ or LRA. Write custom properties. |
 | **Tube Properties** | OD, ID, wall, material, number of bends, developed (required stock) length. |
 | **Manufacturing Check** | Errors and warnings (see below). |
-| Multi Bend, Tube Trim, Tube Notch | **Not available in this release** (shown disabled). |
+| Tube Notch, Notch Templates | Cope or mitre the tube ends that meet; true-size paper templates. See "Notching tubes and paper templates". |
+| Multi Bend, Tube Trim | **Not available in this release** (shown disabled). |
 
 ## Face Bend input modes
 
@@ -134,4 +135,32 @@ Good to know:
   that you made on the tube can need repair.
 - A tube with a bend of 180° or more has no node there: use Edit Bend.
 - With several tubes in one part, commands work on the tube you select (or used last). The three model views of Tube Drawing show the whole part.
-- Tubes that meet at a node are not notched to each other yet (Tube Notch is planned).
+- To cut the ends of tubes that meet, use Tube Notch (next section).
+
+## Notching tubes and paper templates
+
+**Tube Notch** finds every place in the part where a tube end meets another tube and lists the cut for each end:
+- **Cope** (saddle cut): the end lands on the centreline of another tube, or on one of its nodes. The other tube stays whole.
+- **Mitre**: two tube ends meet at one node and no tube passes through. Both ends are cut on the plane that halves the corner.
+- With more tubes at one node, each later tube is also coped to the earlier ones. The order is the order in the tree.
+
+Untick the ends that you do not want to cut, set a weld gap if you use one, and press *Make notches*. Each cut is a feature in the tree
+(*Notch 01*, ...). It is calculated again when you move a node. Use Edit Feature to change the weld gap. If tubes no longer meet, the
+notch shows an error with the reason.
+
+**Notch Templates** (or the tick box in Tube Notch) makes one true-size paper template per notched end, saved next to the part as
+`<part> notch templates.html` and opened for printing.
+
+1. Print at 100 % ("Actual size"), not "Fit to page". A4 and Letter both work. Measure the 100 mm bar.
+2. Cut the tube to the length in the Bend Table, with square ends. For a mitre this length already has the extra that the corner needs.
+3. Cut the paper out along the outside box, not along the red line. Wrap it with the printed side out, top edge flush with the tube end.
+4. Put **line A** where the sheet says: on the inside of the nearest bend; or, on a straight tube with two notches, on one straight
+   line drawn along the whole tube. This sets the angle between the two ends.
+5. Mark the red line and cut the grey side away. Where the dashed blue line is on the white side, grind only the inside edge back to it.
+
+Good to know:
+- Bend first, then notch. A notch that would reach into a bend is refused.
+- A wide tube on a narrow one, or a tube that is off centre, gives a warning: part of its wall does not touch.
+- Large tubes print on two or more sheets with a 10 mm overlap.
+- If you change the other tube with something else than a TubeWorks command, press Ctrl+Q to calculate the notch again.
+- Adding or deleting nodes makes the notches of those tubes again. Features that you built on a notch face can need repair.

@@ -21,9 +21,9 @@ ORANGE = (230, 130, 20, 255)
 RED = (200, 40, 40, 255)
 
 # Order must match TubeWorksAddIn.Commands.
-COMMANDS = ["base", "nodes", "editnodes", "bend", "straight", "edit", "reverse", "multi", "plane", "trim", "notch",
+COMMANDS = ["base", "nodes", "editnodes", "bend", "straight", "edit", "reverse", "multi", "plane", "trim", "notch", "templates",
             "unbend", "rebend", "flatten", "unwrap", "export", "table", "props", "check", "library", "cnc", "report", "batch", "guide", "drawing"]
-PLANNED = {"multi", "trim", "notch"}
+PLANNED = {"multi", "trim"}
 
 
 def tube(d, x0, y0, x1, y1, w, c):
@@ -111,6 +111,11 @@ def draw(name):
             d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=ORANGE, outline=DARK, width=4)
         if name == "editnodes":
             arrow(d, 50, 44, 50, 8, RED)
+    elif name == "templates":
+        d.polygon([(12, 112), (12, 58)] + [(12 + i, 40 + 18 * math.cos(i / 104 * 4 * math.pi)) for i in range(0, 105, 4)] + [(116, 112)], fill=(255, 255, 255, 255), outline=DARK)
+        d.line([(12 + i, 40 + 18 * math.cos(i / 104 * 4 * math.pi)) for i in range(0, 105, 4)], fill=RED, width=9)
+        d.line([(12, 58), (12, 112), (116, 112), (116, 58)], fill=DARK, width=6)
+        d.line([(64, 66), (64, 108)], fill=c, width=6)
     elif name == "guide":
         d.rectangle([8, 52, 120, 76], outline=DARK, width=5)
         d.rectangle([40, 54, 62, 74], fill=RED)
@@ -137,7 +142,7 @@ def main():
         strip.save(os.path.join(OUT, f"toolbar_{size}.png"))
         draw("bend").resize((size, size), Image.LANCZOS).save(os.path.join(OUT, f"main_{size}.png"))
 
-    for kind, src in (("basetube", "base"), ("straight", "straight"), ("bend", "bend"), ("flatpattern", "flatten"), ("unbend", "unbend"), ("rebend", "rebend")):
+    for kind, src in (("basetube", "base"), ("straight", "straight"), ("bend", "bend"), ("flatpattern", "flatten"), ("unbend", "unbend"), ("rebend", "rebend"), ("notch", "notch")):
         ic = draw(src)
         for state, tint in (("", None), ("_suppressed", (160, 160, 160)), ("_highlighted", (255, 255, 255))):
             canvas = Image.new("RGB", (16, 18), (255, 255, 255))

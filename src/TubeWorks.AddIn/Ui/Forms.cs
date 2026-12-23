@@ -36,7 +36,7 @@ namespace TubeWorks.AddIn.Ui
 
         public static void ShowFor(ISldWorks app, IModelDoc2 model)
         {
-            var chain = TubeFeatureStore.Solve(model);
+            var chain = TubeFeatureStore.SolveBlank(model);
             if (chain.Paths.Count == 0)
             {
                 var err = chain.Features.FirstOrDefault(f => f.Error != null);
@@ -154,7 +154,7 @@ namespace TubeWorks.AddIn.Ui
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 if (ext == ".csv")
                 {
-                    var chain = TubeFeatureStore.Solve(_model);
+                    var chain = TubeFeatureStore.SolveBlank(_model);
                     if (chain.Paths.Count == 0) { MessageBox.Show(this, "No valid tube."); return; }
                     var t = BendTable.Build(chain.Paths[0].Primitives);
                     File.WriteAllText(d.FileName, t.ToXyzCsv(new BendTableOptions()), new UTF8Encoding(true));

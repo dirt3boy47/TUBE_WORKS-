@@ -83,7 +83,7 @@ namespace TubeWorks.AddIn.Sw
         /// The centroid is checked; if the API treated the point as the mid-point, the body is created again
         /// with a corrected point.
         /// </summary>
-        private IBody2 SolidCylinder(Vec3 basePoint, Vec3 dir, double r, double h, out string error)
+        internal IBody2 SolidCylinder(Vec3 basePoint, Vec3 dir, double r, double h, out string error)
         {
             error = null;
             Vec3 expectedCentroid = basePoint + dir * (h / 2);

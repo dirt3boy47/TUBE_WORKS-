@@ -98,7 +98,7 @@ namespace TubeWorks.AddIn.Sw
             {
                 var all = TubeFeatureStore.Scan(model);
                 if (StateFeatureBase.ActiveUnbends(all).Any()) { r.Error = "an Unbend is active (use Rebend)"; return r; }
-                var chain = TubeFeatureStore.Solve(all);
+                var chain = TubeFeatureStore.SolveBlank(all);
                 r.Path = TubeFeatureStore.PickPath(chain) ?? chain.Paths.FirstOrDefault();
                 if (r.Path == null)
                 {

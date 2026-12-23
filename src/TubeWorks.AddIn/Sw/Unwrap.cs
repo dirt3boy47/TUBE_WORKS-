@@ -20,7 +20,7 @@ namespace TubeWorks.AddIn.Sw
             error = null;
             var all = TubeFeatureStore.Scan(model);
             if (StateFeatureBase.ActiveUnbends(all).Any()) { error = "An Unbend is active. Use Rebend first."; return null; }
-            var chain = TubeFeatureStore.Solve(all);
+            var chain = TubeFeatureStore.SolveBlank(all);
             var path = TubeFeatureStore.PickPath(chain);
             if (path == null) { error = "Unwrap needs a valid tube that starts with a Base Tube feature."; return null; }
             var flat = all.FirstOrDefault(x => x.Data.Kind == TubeFeatureKind.FlatPattern && !x.Suppressed);

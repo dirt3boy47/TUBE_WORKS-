@@ -51,7 +51,7 @@ namespace TubeWorks.AddIn.Pmp
         {
             var all = TubeFeatureStore.Scan(model);
             if (StateFeatureBase.ActiveUnbends(all).Any()) { SwUtil.Message(app, "An Unbend is already active. Use Rebend first."); return; }
-            var chain = TubeFeatureStore.Solve(all);
+            var chain = TubeFeatureStore.SolveBlank(all);
             var path = TubeFeatureStore.PickPath(chain);
             if (path == null) { SwUtil.Message(app, "Unbend needs a valid tube that starts with a Base Tube feature."); return; }
             if (!path.Primitives.OfType<ArcPrimitive>().Any()) { SwUtil.Message(app, "The tube has no bends."); return; }
@@ -65,7 +65,7 @@ namespace TubeWorks.AddIn.Pmp
         public static void Edit(ISldWorks app, IModelDoc2 model, IFeature f, IMacroFeatureData md, TubeFeatureData data)
         {
             var all = TubeFeatureStore.Scan(model);
-            var chain = TubeFeatureStore.Solve(all);
+            var chain = TubeFeatureStore.SolveBlank(all);
             var path = chain.Paths.FirstOrDefault(p => p.RootId == data.ParentId);
             if (path == null) { md.ReleaseSelectionAccess(); SwUtil.Message(app, "The tube of this Unbend has an error."); return; }
             var page = new UnbendPage(app, model, data, path, chain, null, f, md);

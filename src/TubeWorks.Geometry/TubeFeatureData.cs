@@ -15,6 +15,8 @@ namespace TubeWorks.Geometry
         Unbend = 4,
         /// <summary>Restores the bends of an Unbend feature and transfers cuts made in the straightened state (Phase 2).</summary>
         Rebend = 5,
+        /// <summary>Cope or mitre of a tube end where tubes meet.</summary>
+        Notch = 6,
     }
 
     /// <summary>Which end of the parent feature this feature continues from.</summary>
@@ -87,8 +89,12 @@ namespace TubeWorks.Geometry
         /// <summary>Index of the fixed segment inside that feature's primitives.</summary>
         public int FixedPrimitive { get; set; }
 
+        // ----- Notch: ParentId = root of the notched tube, ParentEnd = which end, Length = weld gap, BendIds = roots of the tubes it is coped to -----
+        /// <summary>Root of the tube that this end is mitred with; empty for a cope.</summary>
+        public string MitreWith { get; set; } = "";
+
         /// <summary>Kinds that do not add a tube segment.</summary>
-        public bool IsStateFeature => Kind == TubeFeatureKind.FlatPattern || Kind == TubeFeatureKind.Unbend || Kind == TubeFeatureKind.Rebend;
+        public bool IsStateFeature => Kind == TubeFeatureKind.FlatPattern || Kind == TubeFeatureKind.Unbend || Kind == TubeFeatureKind.Rebend || Kind == TubeFeatureKind.Notch;
 
         public bool IsRoot => string.IsNullOrEmpty(ParentId);
 
@@ -111,7 +117,7 @@ namespace TubeWorks.Geometry
                 KvV("upt", UpToPoint), KvV("upn", UpToPlaneNormal),
                 Kv("r", BendRadius), Kv("ang", BendAngle), Kv("rot", PlaneRotation), Kv("rev", ReverseDirection ? 1 : 0),
                 Kv("after", StraightAfter), Kv("merge", Merge ? 1 : 0),
-                Kv("bends", string.Join(",", BendIds)), Kv("fix", FixedFeatureId), Kv("fixi", FixedPrimitive),
+                Kv("bends", string.Join(",", BendIds)), Kv("fix", FixedFeatureId), Kv("fixi", FixedPrimitive), Kv("mitre", MitreWith),
             };
             var sb = new StringBuilder();
             foreach (var kv in d)
@@ -153,6 +159,7 @@ namespace TubeWorks.Geometry
             f.BendIds = new List<string>(Get(map, "bends", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             f.FixedFeatureId = Get(map, "fix", "");
             f.FixedPrimitive = GetInt(map, "fixi", 0);
+            f.MitreWith = Get(map, "mitre", "");
             return f;
         }
 

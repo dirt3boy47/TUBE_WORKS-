@@ -298,11 +298,22 @@ namespace TubeWorks.AddIn.Pmp
                     plans.Add((other.RootId, plan));
                 }
             err = null;
-            foreach (var (root, plan) in plans) { err = NodeTubes.Apply(Model, plan, root); if (err != null) break; }
+            // New bends go to the end of the tree, so notches that use these tubes are made again below them.
+            var changed = new HashSet<string>(plans.Where(x => x.plan.Add.Count + x.plan.Delete.Count > 0).Select(x => x.root));
+            var notches = changed.Count == 0 ? new List<StoredFeature>() : Notches.TakeOut(Model, changed, out err);
+            if (err == null)
+                foreach (var (root, plan) in plans) { err = NodeTubes.Apply(Model, plan, root); if (err != null) break; }
+            string nerr = notches.Count == 0 ? null : Notches.Restore(Model, notches);
+            err = err ?? nerr;
             Model.ForceRebuild3(false);
             if (err != null) { SwUtil.Message(App, "TubeWorks: the edit was not completed. " + err + "\nUse Undo to go back.", swMessageBoxIcon_e.swMbStop); return; }
             var bad = TubeFeatureStore.Solve(Model).Features.FirstOrDefault(f => f.Error != null && !f.Suppressed);
-            if (bad != null) SwUtil.Message(App, $"TubeWorks: {bad.FeatureName}: {bad.Error}", swMessageBoxIcon_e.swMbWarning);
+            if (bad != null) { SwUtil.Message(App, $"TubeWorks: {bad.FeatureName}: {bad.Error}", swMessageBoxIcon_e.swMbWarning); return; }
+            // A moved node can make a notch impossible, for example when the tubes no longer meet.
+            var all = TubeFeatureStore.Scan(Model);
+            var raw = TubeFeatureStore.Solve(all);
+            var open = all.Where(s => s.Data.Kind == TubeFeatureKind.Notch && !s.Suppressed).Select(s => (s.Name, ok: NotchSolver.Solve(raw, s.Data, out string e) != null, e)).Where(x => !x.ok).ToList();
+            if (open.Count > 0) SwUtil.Message(App, "TubeWorks: these notches do not fit any more:\n" + string.Join("\n", open.Select(x => $"{x.Name}: {x.e}")), swMessageBoxIcon_e.swMbWarning);
         }
     }
 }

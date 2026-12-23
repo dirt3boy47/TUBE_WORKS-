@@ -51,7 +51,8 @@ namespace TubeWorks.AddIn
             new Cmd { Name = "Multi Bend", Tip = "Planned (not in this release): several bends in one command", Callback = nameof(OnPlanned) },
             new Cmd { Name = "Set Bend Plane", Tip = "Align the selected bend with a plane, face, edge or axis", Callback = nameof(OnSetBendPlane), Implemented = true },
             new Cmd { Name = "Tube Trim", Tip = "Planned (Phase 2): trim a tube end", Callback = nameof(OnPlanned) },
-            new Cmd { Name = "Tube Notch", Tip = "Planned (Phase 2): notch a tube end", Callback = nameof(OnPlanned) },
+            new Cmd { Name = "Tube Notch", Tip = "Find where tubes meet and cope or mitre the tube ends", Callback = nameof(OnNotch), Implemented = true },
+            new Cmd { Name = "Notch Templates", Tip = "True-size paper templates to wrap around the tube and mark each notch", Callback = nameof(OnNotchTemplates), Implemented = true },
             new Cmd { Name = "Unbend", Tip = "Straighten one, several or all bends about a fixed segment", Callback = nameof(OnUnbend), Implemented = true },
             new Cmd { Name = "Rebend", Tip = "Restore the bends of the active Unbend; transfer cuts made while straight", Callback = nameof(OnRebend), Implemented = true },
             new Cmd { Name = "Flatten Tube", Tip = "Switch between the bent design and the straight manufacturing blank", Callback = nameof(OnFlatten), Implemented = true },
@@ -329,6 +330,7 @@ namespace TubeWorks.AddIn
             var d = TubeFeatureStore.Read(md);
             d.ReverseDirection = !d.ReverseDirection;
             if (!TubeFeatureStore.Modify(m, s.Feature, md, d)) { md.ReleaseSelectionAccess(); SwUtil.Message(App, "SOLIDWORKS did not accept the change."); }
+            else Notches.Refresh(m);
         });
 
         public void OnSetBendPlane() => Run("Set Bend Plane", m =>
@@ -339,6 +341,47 @@ namespace TubeWorks.AddIn
             md.AccessSelections(m, null);
             FaceBendPage.Edit(App, m, s.Feature, md, TubeFeatureStore.Read(md), focusReference: true);
         });
+
+        public void OnNotch() => Run("Tube Notch", m =>
+        {
+            if (BlockWhenUnbent(m)) return;
+            TubeFeatureStore.EnsureBentState(m);
+            var all = TubeFeatureStore.Scan(m);
+            var chain = TubeFeatureStore.Solve(all);
+            var bad = chain.Features.FirstOrDefault(f => f.Error != null && !f.Suppressed);
+            if (bad != null) { SwUtil.Message(App, $"Repair this feature first: {bad.FeatureName}: {bad.Error}", swMessageBoxIcon_e.swMbWarning); return; }
+            var cut = all.Where(s => s.Data.Kind == TubeFeatureKind.Notch).ToList();
+            string TubeName(string id) => TubeFeatureStore.FindById(all, id)?.Name ?? "tube";
+            List<NotchProposal> Open(double gap)
+            {
+                var list = NotchSolver.Find(chain, TubeName, gap);
+                foreach (var p in list) p.Features.RemoveAll(d => cut.Any(c => c.Data.ParentId == d.ParentId && c.Data.ParentEnd == d.ParentEnd));
+                return list.Where(p => p.Problem != null || p.Features.Count > 0).ToList();
+            }
+            var found = Open(0);
+            if (found.Count == 0)
+            {
+                SwUtil.Message(App, cut.Count > 0 ? "All tube ends that meet another tube are notched already. Delete a notch in the tree to make it again, or use Notch Templates to print."
+                    : "No tube end meets another tube in this part. End a tube on a node or on the centreline of another tube, then run Tube Notch.");
+                return;
+            }
+            using (var form = NotchForm.Ask(App, Open))
+            {
+                if (form == null) return;
+                var messages = new List<string>();
+                foreach (var d in form.Features)
+                {
+                    string e = Notches.Insert(m, d);
+                    if (e != null) messages.Add($"{TubeName(d.ParentId)}: {e}");
+                    else if (Features.NotchFeature.Warnings.TryGetValue(d.Id, out string w)) messages.Add($"{TubeName(d.ParentId)}: {w}");
+                }
+                m.ClearSelection2(true);
+                if (form.Templates) { string e = Notches.Templates(m); if (e != null) messages.Add(e); }
+                if (messages.Count > 0) SwUtil.Message(App, "Tube Notch:\n" + string.Join("\n", messages), swMessageBoxIcon_e.swMbWarning);
+            }
+        });
+
+        public void OnNotchTemplates() => Run("Notch Templates", m => { string e = Notches.Templates(m); if (e != null) SwUtil.Message(App, "Notch Templates: " + e); });
 
         public void OnPlanned() => SwUtil.Message(App, "This command is planned for a later TubeWorks release. It is not available yet.");
 
@@ -367,7 +410,7 @@ namespace TubeWorks.AddIn
 
         public void OnTubeProperties() => Run("Tube Properties", m =>
         {
-            var chain = TubeFeatureStore.Solve(m);
+            var chain = TubeFeatureStore.SolveBlank(m);
             if (chain.Paths.Count == 0) { SwUtil.Message(App, "No valid TubeWorks tube in this part."); return; }
             var lines = new List<string>();
             var part = m as IPartDoc;
@@ -387,7 +430,7 @@ namespace TubeWorks.AddIn
 
         public void OnManufacturingCheck() => Run("Manufacturing Check", m =>
         {
-            var chain = TubeFeatureStore.Solve(m);
+            var chain = TubeFeatureStore.SolveBlank(m);
             var lib = LibraryStore.Load();
             var issues = new List<ValidationIssue>();
             foreach (var p in chain.Paths.Select(x => x.Profile).Distinct())
@@ -433,6 +476,14 @@ namespace TubeWorks.AddIn
             var data = TubeFeatureStore.Read(md);
             if (data.Kind == TubeFeatureKind.FlatPattern) { SwUtil.Message(App, "The Tube Flat Pattern has no parameters. Use Flatten Tube to switch states."); return; }
             if (data.Kind == TubeFeatureKind.Rebend) { SwUtil.Message(App, "Tube Rebend has no parameters. Edit its Unbend feature."); return; }
+            if (data.Kind == TubeFeatureKind.Notch)
+            {
+                double? gap = NotchGapForm.Ask(App, feature.Name, data.Length);
+                if (gap == null) return;
+                data.Length = gap.Value;
+                if (!md.AccessSelections(model, null) || !TubeFeatureStore.Modify(model, feature, md, data)) { md.ReleaseSelectionAccess(); SwUtil.Message(App, "SOLIDWORKS did not accept the change."); }
+                return;
+            }
             if (!md.AccessSelections(model, null)) { SwUtil.Message(App, "SOLIDWORKS could not open the feature for editing.", swMessageBoxIcon_e.swMbStop); return; }
             switch (data.Kind)
             {

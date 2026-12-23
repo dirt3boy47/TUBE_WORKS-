@@ -12,6 +12,9 @@ namespace TubeWorks.AddIn
         public double LastWallThickness { get; set; } = 0.002;
         public double LastLength { get; set; } = 0.1;
         public double LastBendRadius { get; set; } = 0.05;
+        /// <summary>Weld gap of new notches, and paper thickness of the notch templates (m).</summary>
+        public double WeldGap { get; set; } = 0;
+        public double PaperThickness { get; set; } = 0.0001;
         public double LastBendAngle { get; set; } = Math.PI / 2;
         public double LastStraightAfter { get; set; } = 0;
         public double LastExtension { get; set; } = 0.1;
